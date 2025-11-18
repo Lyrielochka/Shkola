@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Админка новостей</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f6fb;
+      --panel: #fff;
+      --ink: #111827;
+      --muted: #6b7280;
+      --accent: #2563eb;
+      --accent-2: #1d4ed8;
+      --danger: #b91c1c;
+      --border: #e5e7eb;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      margin: 0;
+      padding: 32px 18px 48px;
+    }
+    .wrap {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    h1 { margin: 6px 0; }
+    h2 { margin: 0 0 12px; }
+    p { margin: 6px 0; }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 6px 30px rgba(0,0,0,0.04);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 14px;
+      font-weight: 600;
+      border-radius: 10px;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #fff;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 80ms ease, box-shadow 120ms ease, background 120ms ease;
+      box-shadow: 0 10px 30px rgba(37,99,235,0.16);
+    }
+    .btn:hover { background: var(--accent-2); transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn.ghost {
+      background: transparent;
+      color: var(--accent);
+      box-shadow: none;
+    }
+    .btn.danger {
+      border-color: var(--danger);
+      background: var(--danger);
+      box-shadow: 0 10px 30px rgba(185,28,28,0.14);
+    }
+    label { display: block; margin-bottom: 14px; font-weight: 600; }
+    label span { display: block; margin-bottom: 6px; color: var(--muted); font-weight: 500; }
+    input, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font: inherit;
+      transition: border-color 120ms ease, box-shadow 120ms ease;
+    }
+    input:focus, textarea:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px rgba(37,99,235,0.12); }
+    textarea { min-height: 120px; resize: vertical; }
+    .muted { color: var(--muted); }
+    .small { font-size: 14px; }
+    .inline { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .cover-preview {
+      width: 180px;
+      height: 120px;
+      border-radius: 12px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      display: none;
+    }
+    .cards { display: flex; flex-direction: column; gap: 14px; }
+    .card {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 12px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+      align-items: center;
+    }
+    .card img {
+      width: 120px;
+      height: 90px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #f3f4f6;
+    }
+    .card .body { display: flex; flex-direction: column; gap: 6px; }
+    .card .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .eyebrow { text-transform: uppercase; letter-spacing: 1px; font-weight: 700; font-size: 12px; color: var(--accent); margin: 0; }
+    .note {
+      padding: 12px;
+      border-radius: 12px;
+      background: #eef2ff;
+      border: 1px dashed #c7d2fe;
+      color: #312e81;
+    }
+    @media (max-width: 640px) {
+      body { padding: 18px 12px 32px; }
+      .card { grid-template-columns: 1fr; }
+      .card img { width: 100%; height: 180px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="top">
+      <div>
+        <p class="eyebrow">Админка</p>
+        <h1>Новости школы</h1>
+        <p class="muted">Добавляйте новости и фото. Записи сохраняются в вашем браузере.</p>
+      </div>
+      <div class="inline">
+        <a class="btn ghost" href="../news.html" target="_blank" rel="noopener">Открыть ленту</a>
+      </div>
+    </header>
+
+    <section id="auth" class="panel">
+      <h2>Вход</h2>
+      <p>Чтобы попасть в админку, введите код доступа.</p>
+      <div class="inline">
+        <input id="code" type="password" placeholder="Код администратора" aria-label="Код доступа">
+        <button id="enter" class="btn" type="button">Войти</button>
+      </div>
+      <p class="muted small">Подсказка: код можно поменять в константе <code>ACCESS_CODE</code> внизу этого файла.</p>
+    </section>
+
+    <section id="app" class="panel" hidden>
+      <h2>Создать новость</h2>
+      <form id="news-form">
+        <div class="grid">
+          <label>
+            <span>Заголовок</span>
+            <input name="title" required placeholder="Например: Итоги олимпиады">
+          </label>
+          <label>
+            <span>Дата публикации</span>
+            <input name="date" type="date" required>
+          </label>
+        </div>
+
+        <label>
+          <span>Краткое описание</span>
+          <input name="excerpt" placeholder="Одно предложение для карточки">
+        </label>
+
+        <label>
+          <span>Текст новости</span>
+          <textarea name="body" placeholder="Основной текст. Поддерживает переносы строк." required></textarea>
+        </label>
+
+        <label>
+          <span>Фото обложки</span>
+          <input id="cover" name="cover" type="file" accept="image/*">
+        </label>
+        <img id="cover-preview" class="cover-preview" alt="Превью фото">
+
+        <div class="inline" style="margin-top:12px;">
+          <button class="btn" type="submit">Сохранить новость</button>
+          <span class="muted small">После сохранения запись появится в списке и в ленте на news.html.</span>
+        </div>
+      </form>
+    </section>
+
+    <section id="saved" class="panel" hidden>
+      <div class="top" style="align-items: center;">
+        <div>
+          <h2>Сохранённые новости</h2>
+          <p class="muted small">Хранятся локально на этом устройстве.</p>
+        </div>
+        <div class="note small">Нажмите на «Открыть» у новости, чтобы перейти в ленту и проверить карточку.</div>
+      </div>
+      <div id="saved-list" class="cards"></div>
+      <p id="saved-empty" class="muted">Записей пока нет.</p>
+    </section>
+  </main>
+
+  <script>
+  (() => {
+    const ACCESS_CODE = "school123";
+    const STORAGE_KEY = "local-news-v1";
+    const SESSION_KEY = "news-admin-auth";
+
+    const authBox   = document.getElementById("auth");
+    const appBox    = document.getElementById("app");
+    const savedBox  = document.getElementById("saved");
+    const savedList = document.getElementById("saved-list");
+    const savedEmpty = document.getElementById("saved-empty");
+    const form      = document.getElementById("news-form");
+    const codeInput = document.getElementById("code");
+    const enterBtn  = document.getElementById("enter");
+    const coverInput = document.getElementById("cover");
+    const coverPreview = document.getElementById("cover-preview");
+
+    let coverDataUrl = "";
+
+    function readFileAsDataUrl(file){
+      return new Promise((resolve, reject)=>{
+        const reader = new FileReader();
+        reader.onload  = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function loadNews(){
+      try{
+        const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        return Array.isArray(data) ? data : [];
+      }catch{
+        return [];
+      }
+    }
+
+    function saveNews(list){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    }
+
+    function showSaved(){
+      const list = loadNews();
+      if(!list.length){
+        savedList.innerHTML = "";
+        savedEmpty.style.display = "";
+        return;
+      }
+      savedEmpty.style.display = "none";
+      savedList.innerHTML = list.map(item => `
+        <article class="card">
+          ${item.cover ? `<img src="${item.cover}" alt="Обложка">` : `<div style="width:120px;height:90px;border-radius:10px;border:1px dashed var(--border);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted);">Нет фото</div>`}
+          <div class="body">
+            <h3>${item.title || "Без названия"}</h3>
+            ${item.date ? `<small class="muted">${item.date}</small>` : ""}
+            ${item.excerpt ? `<p class="muted">${item.excerpt}</p>` : ""}
+            <div class="actions">
+              <a class="btn ghost" href="../news.html?slug=local-${item.id}" target="_blank" rel="noopener">Открыть</a>
+              <button class="btn danger" type="button" data-remove="${item.id}">Удалить</button>
+            </div>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    function unlock(code){
+      if((code || "").trim() !== ACCESS_CODE){
+        return false;
+      }
+      sessionStorage.setItem(SESSION_KEY, "1");
+      authBox.hidden = true;
+      appBox.hidden = false;
+      savedBox.hidden = false;
+      showSaved();
+      return true;
+    }
+
+    enterBtn?.addEventListener("click", ()=>{
+      if(!unlock(codeInput.value)){
+        alert("Неверный код доступа");
+      }
+    });
+    codeInput?.addEventListener("keydown", (e)=>{
+      if(e.key === "Enter"){
+        e.preventDefault();
+        enterBtn.click();
+      }
+    });
+
+    savedList?.addEventListener("click", (e)=>{
+      const btn = e.target.closest("button[data-remove]");
+      if(!btn) return;
+      const id = btn.getAttribute("data-remove");
+      const next = loadNews().filter(item => String(item.id) !== String(id));
+      saveNews(next);
+      showSaved();
+    });
+
+    coverInput?.addEventListener("change", async ()=>{
+      const file = coverInput.files && coverInput.files[0];
+      if(!file){
+        coverDataUrl = "";
+        coverPreview.style.display = "none";
+        return;
+      }
+      coverDataUrl = await readFileAsDataUrl(file);
+      coverPreview.src = coverDataUrl;
+      coverPreview.style.display = "block";
+    });
+
+    form?.addEventListener("submit", async (e)=>{
+      e.preventDefault();
+      const formData = new FormData(form);
+      const title   = (formData.get("title") || "").toString().trim();
+      const date    = (formData.get("date") || "").toString();
+      const excerpt = (formData.get("excerpt") || "").toString().trim();
+      const body    = (formData.get("body") || "").toString().trim();
+
+      if(!title || !date || !body){
+        alert("Заполните заголовок, дату и текст.");
+        return;
+      }
+
+      if(!coverDataUrl && coverInput.files && coverInput.files[0]){
+        coverDataUrl = await readFileAsDataUrl(coverInput.files[0]);
+      }
+
+      const news = loadNews();
+      const id = Date.now().toString(36);
+      const excerptValue = excerpt || (body.length > 160 ? body.slice(0,160) + "…" : body);
+      news.unshift({
+        id,
+        title,
+        date,
+        body,
+        excerpt: excerptValue,
+        cover: coverDataUrl,
+        createdAt: new Date().toISOString()
+      });
+      saveNews(news);
+      showSaved();
+      form.reset();
+      coverDataUrl = "";
+      coverPreview.style.display = "none";
+      alert("Новость сохранена. Проверьте её в списке ниже или в ленте.");
+    });
+
+    if(sessionStorage.getItem(SESSION_KEY) === "1"){
+      unlock(ACCESS_CODE);
+    }
+  })();
+  </script>
+</body>
+</html>

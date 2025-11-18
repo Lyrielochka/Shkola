@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Группы продленного дня — 2024/2025</title>
+<style>
+:root{
+  --bg:#121212;--bg-2:#1a1a1a;--bg-3:#1f1f1f;
+  --fg:#eeeeee;--muted:#aaaaaa;--line:#2b2b2b;
+  --accent:#f5c542;--shadow:0 10px 30px rgba(0,0,0,.6);
+}
+body{font-family:Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--fg);line-height:1.6;overflow-x:hidden;margin:0}
+
+.hero{position:relative;min-height:48vh;display:grid;place-items:center;text-align:center;isolation:isolate}
+.hero:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,.75)),url('hero-gpd.jpg');background-size:cover;background-position:center;z-index:-1}
+.hero .title{font-weight:900;font-size:clamp(28px,6vw,56px);letter-spacing:.3px;color:var(--accent);text-shadow:0 2px 24px rgba(0,0,0,.6)}
+.hero .subtitle{margin-top:10px;color:var(--muted);font-size:clamp(14px,2.2vw,18px)}
+
+.wrap{max-width:1200px;margin:-40px auto 32px;padding:0 16px;position:relative}
+
+.section-head{text-align:center;margin:20px 0 10px}
+.section-head .h{color:var(--accent);font-size:clamp(20px,2.6vw,28px);font-weight:800}
+.section-head .sub{color:var(--muted);font-size:14px}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px;margin-top:18px}
+.card{border:1px solid var(--line);border-radius:14px;background:var(--bg-2);padding:18px;box-shadow:var(--shadow);text-align:center;transition:transform .2s}
+.card:hover{transform:translateY(-4px)}
+.card h3{margin:6px 0 10px;font-size:20px;color:var(--accent);font-weight:800}
+.card .classes{font-weight:600;color:var(--fg)}
+.card .teacher{color:var(--muted);margin-top:6px}
+
+.section{margin-top:32px}
+.links{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;justify-items:center}
+.link{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--bg-3);padding:14px;text-align:center;box-shadow:var(--shadow);transition:transform .2s}
+.link:hover{transform:translateY(-3px)}
+.link a{color:var(--fg);text-decoration:none;font-weight:600}
+.link a:hover{color:var(--accent)}
+
+.back{position:fixed;right:18px;bottom:18px;height:54px;width:54px;border-radius:50%;display:grid;place-items:center;background:var(--bg-2);border:1px solid var(--line);color:var(--accent);cursor:pointer;box-shadow:var(--shadow)}
+.back:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,0,0,.8)}
+
+.footer{margin-top:28px;color:var(--muted);font-size:13px;text-align:center}
+</style>
+</head>
+<body>
+  <section class="hero">
+    <div>
+      <div class="title">Группы продленного дня</div>
+      <div class="subtitle">Учебный год 2024/2025</div>
+    </div>
+  </section>
+
+  <main class="wrap">
+    <div class="section-head">
+      <div class="h">Состав групп</div>
+      <div class="sub">Перечень ГПД и ответственные воспитатели</div>
+    </div>
+
+    <div class="grid" id="gpdGrid"></div>
+
+    <section class="section">
+      <div class="section-head">
+        <div class="h">В помощь воспитателю</div>
+        <div class="sub">Методические материалы</div>
+      </div>
+      <div class="links">
+        <div class="link"><a href="#">Методические рекомендации по организации прогулок</a></div>
+        <div class="link"><a href="#">Проведение внеклассных воспитательных мероприятий</a></div>
+        <div class="link"><a href="#">Организация самоподготовки</a></div>
+        <div class="link"><a href="#">Физические упражнения (спортивный час)</a></div>
+      </div>
+    </section>
+    
+  </main>
+
+  <button class="back" onclick="history.back()" aria-label="Назад">↩</button>
+
+<script>
+const DATA = [
+  { num: 1, classes: '1 «А» + 1 «Г»', teacher: 'Лазовская Е.Г.' },
+  { num: 2, classes: '1 «Б» + 1 «Г»', teacher: 'Малахова Т.А.' },
+  { num: 3, classes: '1 «В» + 1 «Г»', teacher: 'Шуканова В.Н.' },
+  { num: 4, classes: '2 «А» + 4-е классы', teacher: 'Зеньковец С.В.' },
+  { num: 5, classes: '2 «Б» + 4-е классы', teacher: 'Таптухина В.И.' },
+  { num: 6, classes: '2 «Г» + 4-е классы', teacher: 'Николаенко Ю.В.' },
+  { num: 7, classes: '2 «В» + 4-е классы', teacher: 'Пиво А.Л.' },
+  { num: 8, classes: '3-е классы', teacher: 'Шмагун О.А.' },
+  { num: 9, classes: '1, 2, 4-е классы', teacher: 'Казаченко А.Г.' }
+];
+
+const grid = document.getElementById('gpdGrid');
+function render(){
+  grid.innerHTML = DATA.map(({num,classes,teacher})=> `
+    <article class="card">
+      <h3>ГПД № ${num}</h3>
+      <div class="classes">${classes}</div>
+      <div class="teacher">Воспитатель — ${teacher}</div>
+    </article>
+  `).join('');
+}
+render();
+</script>
+</body>
+</html>

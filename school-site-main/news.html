@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Новости | Школьный сайт</title>
+
+  <!-- Карточки новостей -->
+  <link rel="stylesheet" href="assets/css/news.css">
+
+  <!-- Markdown -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+
+  <!-- HERO -->
+  <header class="hero">
+    <div class="inner">
+      <h1 class="title">Новости</h1>
+      <p class="subtitle">Свежие события школы</p>
+      <a href="index.html" class="back-btn">← На главную</a>
+    </div>
+  </header>
+
+  <main id="app" class="container">
+    <!-- Список новостей -->
+    <section id="list-view">
+      <div class="toolbar">
+        <div class="search">
+          <input id="q" type="search" placeholder="Поиск по заголовку или описанию">
+        </div>
+        <a class="btn" id="add-news-btn" href="admin/index.html" target="_blank" style="display:none">Админка: добавить новость</a>
+      </div>
+      <div id="news-grid" class="grid"></div>
+      <p id="list-empty" class="empty" style="display:none">Пока новостей нет.</p>
+      <p id="list-error" class="error" style="display:none">Не удалось загрузить новости.</p>
+    </section>
+
+    <!-- Просмотр статьи -->
+    <section id="article-view" style="display:none">
+      <a class="btn" href="news.html">← К списку новостей</a>
+      <article class="article" id="article">
+        <div class="cover skeleton"></div>
+        <div class="pad">
+          <div class="skeleton line-lg"></div>
+          <div class="skeleton line-md"></div>
+          <div class="skeleton line-sm"></div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <footer id="contacts">
+    <p class="credit">
+      <a href="https://reklama322228.netlify.app/" target="_blank" rel="noopener">
+        <img src="assets/icons/logo 4.png" alt="Лого" width="80" height="80" style="vertical-align:-3px;margin-right:6px;">
+      </a>
+    </p>
+    <p>Адрес: ул. Ленина, 10. Тел.: <a href="tel:+375232985102">+375 23 298-51-02</a></p>
+  </footer>
+
+  <script>
+  (() => {
+    const REPO_OWNER = "Lyrielochka";
+    const REPO_NAME  = "school-site";
+    const BRANCH     = "main";
+    const LOCAL_KEY  = "local-news-v1";
+    const LOCAL_SLUG_PREFIX = "local-";
+    const ADMIN_CODE = "school123";
+    const ADMIN_SESSION_KEY = "news-admin-auth";
+
+    const $ = (s) => document.querySelector(s);
+    const params = new URLSearchParams(location.search);
+    const slug   = params.get("slug");
+
+    function fmtDate(s){
+      try { return new Date(s).toLocaleDateString("ru-RU", { year:"numeric", month:"long", day:"2-digit" }); }
+      catch { return s; }
+    }
+
+    function parseFrontMatter(md){
+      const m = md.match(/^---\s*([\s\S]*?)\s*---\s*([\s\S]*)$/);
+      if(!m) return {meta:{}, body:md};
+      const yaml = m[1], body = m[2]; const meta = {};
+      yaml.split(/\r?\n/).forEach(line=>{
+        const mm = line.match(/^(\w+):\s*(.*)$/);
+        if(mm){
+          const k = mm[1].trim();
+          let v   = mm[2].trim();
+          if(/^".*"$/.test(v) || /^'.*'$/.test(v)) v = v.slice(1,-1);
+          meta[k] = v;
+        }
+      });
+      return {meta, body};
+    }
+
+    function loadLocalNews(){
+      try{
+        const data = JSON.parse(localStorage.getItem(LOCAL_KEY) || "[]");
+        return Array.isArray(data) ? data : [];
+      }catch{
+        return [];
+      }
+    }
+
+    function mapLocalNews(item){
+      const body = item.body || "";
+      const excerpt = item.excerpt || (body ? (body.length > 160 ? body.slice(0,160) + "…" : body) : "");
+      return {
+        slug: `${LOCAL_SLUG_PREFIX}${item.id}`,
+        title: item.title || "Без названия",
+        date: item.date || item.createdAt || "",
+        cover: item.cover || "",
+        excerpt,
+        body
+      };
+    }
+
+    const API_LIST = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/news?ref=${BRANCH}`;
+    const RAW_FILE = (name) => `https://raw.githubusercontent.com/${REPO_OWNER}/${REPO_NAME}/${BRANCH}/news/${encodeURIComponent(name)}`;
+
+    async function fetchRemoteNews(){
+      const files = await fetch(API_LIST).then(r => r.ok ? r.json() : Promise.reject(r));
+      const mdFiles = files.filter(f => /\.md$/i.test(f.name));
+
+      const raws = await Promise.all(mdFiles.map(f =>
+        fetch(RAW_FILE(f.name))
+          .then(r => r.ok ? r.text() : Promise.reject(r))
+          .then(text => ({ name:f.name, text }))
+      ));
+
+      return raws.map(({name, text})=>{
+        const {meta, body} = parseFrontMatter(text);
+        const firstLine = (body.split("\n").find(l=>l.trim()) || "").trim();
+        return {
+          slug: name,
+          title:  meta.title || name.replace(/\.md$/, ""),
+          date:   meta.date  || "",
+          cover:  meta.cover || "",
+          excerpt: meta.excerpt || (firstLine.length>0 ? (firstLine.length>160 ? firstLine.slice(0,160)+"…" : firstLine) : ""),
+          body
+        };
+      });
+    }
+
+    async function renderList(){
+      $("#list-view").style.display = "";
+      $("#article-view").style.display = "none";
+
+      const localItems = loadLocalNews().map(mapLocalNews);
+
+      let remoteItems = [];
+      let remoteFailed = false;
+      try{
+        remoteItems = await fetchRemoteNews();
+      }catch(err){
+        console.error("LIST ERR", err);
+        remoteFailed = true;
+      }
+
+      let items = [...localItems, ...remoteItems];
+      const q = ($("#q").value || "").trim().toLowerCase();
+      if(q){
+        items = items.filter(it =>
+          (it.title  || "").toLowerCase().includes(q) ||
+          (it.excerpt|| "").toLowerCase().includes(q)
+        );
+      }
+
+      items.sort((a,b)=> new Date(b.date || 0) - new Date(a.date || 0));
+
+      $("#news-grid").innerHTML = items.map(it => `
+        <article class="card">
+          ${it.cover ? `<img src="${it.cover}" loading="lazy" alt="">` : ``}
+          <div class="body">
+            <h3><a href="news.html?slug=${encodeURIComponent(it.slug)}">${it.title}</a></h3>
+            ${it.date ? `<small>${fmtDate(it.date)}</small>` : ``}
+            ${it.excerpt ? `<p>${it.excerpt}</p>` : ``}
+          </div>
+        </article>
+      `).join("");
+
+      $("#list-empty").style.display = items.length ? "none" : "";
+      $("#list-error").style.display = remoteFailed && !remoteItems.length ? "" : "none";
+    }
+
+    async function renderArticle(file){
+      $("#list-view").style.display    = "none";
+      $("#article-view").style.display = "";
+
+      const box = $("#article");
+      box.innerHTML = `
+        <div class="cover skeleton"></div>
+        <div class="pad">
+          <div class="skeleton line-lg"></div>
+          <div class="skeleton line-md"></div>
+          <div class="skeleton line-sm"></div>
+        </div>
+      `;
+
+      // Локальные записи
+      if(file.startsWith(LOCAL_SLUG_PREFIX)){
+        const local = loadLocalNews().map(mapLocalNews).find(it => it.slug === file);
+        if(!local){
+          box.innerHTML = `<div class="pad">Новость не найдена.</div>`;
+          return;
+        }
+        const html = marked.parse(local.body || "");
+        box.innerHTML = `
+          ${local.cover ? `<img class="cover" src="${local.cover}" alt="">` : ``}
+          <div class="pad">
+            <h1>${local.title}</h1>
+            ${local.date ? `<time>${fmtDate(local.date)}</time>` : ""}
+            <div class="content">${html}</div>
+          </div>
+        `;
+        return;
+      }
+
+      // Файлы из GitHub
+      try{
+        const md = await fetch(RAW_FILE(file)).then(r => r.ok ? r.text() : Promise.reject(r));
+        const {meta, body} = parseFrontMatter(md);
+        const html = marked.parse(body);
+        box.innerHTML = `
+          ${meta.cover ? `<img class="cover" src="${meta.cover}" alt="">` : ``}
+          <div class="pad">
+            <h1>${meta.title || file.replace(/\.md$/,"")}</h1>
+            ${meta.date ? `<time>${fmtDate(meta.date)}</time>` : ""}
+            <div class="content">${html}</div>
+          </div>
+        `;
+      }catch(err){
+        console.error("FILE ERR", err);
+        box.innerHTML = `<div class="pad">Не удалось загрузить новость.</div>`;
+      }
+    }
+
+    // Поиск
+    const searchInput = document.getElementById("q");
+    if (searchInput) {
+      searchInput.addEventListener("input", () => renderList());
+    }
+
+    // Вход в админку: код + Ctrl+Shift+A
+    (function(){
+      const btn = document.getElementById("add-news-btn");
+      function unlocked(){ return sessionStorage.getItem(ADMIN_SESSION_KEY) === "1"; }
+      function ask(){
+        const code = prompt("Код администратора:");
+        if(code && code.trim() === ADMIN_CODE){
+          sessionStorage.setItem(ADMIN_SESSION_KEY, "1");
+          return true;
+        }
+        alert("Код неверный");
+        return false;
+      }
+      function show(){ if(btn) btn.style.display = "inline-block"; }
+      if(btn){
+        if(unlocked()) show();
+        btn.addEventListener("click", (e)=>{
+          if(!unlocked()){
+            e.preventDefault();
+            if(!ask()) return;
+          }
+          show();
+        });
+      }
+      document.addEventListener("keydown", (e)=>{
+        if(e.ctrlKey && e.shiftKey && e.code === "KeyA"){
+          e.preventDefault();
+          if(!unlocked() && !ask()) return;
+          show();
+          window.open(btn ? btn.href : "admin/index.html", "_blank");
+        }
+      });
+    })();
+
+    if (slug) {
+      renderArticle(slug);
+    } else {
+      renderList();
+    }
+  })();
+  </script>
+</body>
+</html>
